@@ -6,18 +6,28 @@ const domainInput = document.querySelector("#domain");
 const domainList = document.querySelector("#domain-list");
 const errorText = document.querySelector("#error");
 
-function normalizeDomain(value) {
-  let domain = value.trim().toLowerCase();
-  if (!domain) return null;
-  domain = domain.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "");
-  domain = domain.split(/[/?#]/)[0];
+// Turns input like "https://www.youtube.com/shorts/" into "youtube.com/shorts".
+// Plain domains ("youtube.com") block the whole site; a path blocks only that
+// section of it.
+function normalizeSite(value) {
+  let site = value.trim().toLowerCase();
+  if (!site) return null;
+  site = site.replace(/^[a-z][a-z0-9+.-]*:\/\//i, "");
+  site = site.split(/[?#]/)[0];
+
+  const slash = site.indexOf("/");
+  let domain = slash === -1 ? site : site.slice(0, slash);
+  let path = slash === -1 ? "" : site.slice(slash);
   domain = domain.replace(/^www\./, "");
   domain = domain.replace(/:\d+$/, "");
+  path = path.replace(/\/+$/, "");
 
   if (!/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/i.test(domain)) {
     return null;
   }
-  return domain;
+  // These characters have special meaning in Chrome's blocking rules.
+  if (/[\s*^|]/.test(path)) return null;
+  return domain + path;
 }
 
 async function load() {
@@ -70,9 +80,9 @@ addForm.addEventListener("submit", async (event) => {
   event.preventDefault();
   errorText.textContent = "";
 
-  const domain = normalizeDomain(domainInput.value);
+  const domain = normalizeSite(domainInput.value);
   if (!domain) {
-    errorText.textContent = "Enter a valid website, such as example.com.";
+    errorText.textContent = "Enter a valid website, such as example.com or youtube.com/shorts.";
     return;
   }
 
