@@ -98,7 +98,7 @@ chrome.tabs.onUpdated.addListener(async (tabId, changeInfo) => {
   if (!changeInfo.url) return;
   const { enabled, domains } = await getSettings();
   if (enabled && isBlockedUrl(changeInfo.url, domains)) {
-    chrome.tabs.update(tabId, { url: chrome.runtime.getURL("blocked.html") });
+    chrome.tabs.update(tabId, { url: chrome.runtime.getURL("blocked.html?from=page") });
   }
 });
 
