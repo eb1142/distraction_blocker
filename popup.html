@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Distraction Blocker</title>
+    <link rel="stylesheet" href="popup.css">
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>Distraction Blocker</h1>
+        <label class="switch" aria-label="Enable distraction blocking">
+          <input id="enabled" type="checkbox">
+          <span class="slider"></span>
+        </label>
+      </header>
+
+      <p id="status" class="status"></p>
+
+      <form id="add-form">
+        <label for="domain">Website</label>
+        <div class="add-row">
+          <input id="domain" type="text" placeholder="example.com" autocomplete="off">
+          <button type="submit">Add</button>
+        </div>
+      </form>
+
+      <p id="error" class="error" role="alert"></p>
+      <ul id="domain-list"></ul>
+    </main>
+    <script src="popup.js"></script>
+  </body>
+</html>

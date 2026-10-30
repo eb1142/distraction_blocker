@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Website blocked</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, -apple-system, BlinkSegoe UI, sans-serif;
+      }
+      body {
+        min-height: 100vh;
+        margin: 0;
+        display: grid;
+        place-items: center;
+        background: #f7f7f7;
+        color: #202124;
+      }
+      main {
+        max-width: 480px;
+        text-align: center;
+        padding: 32px;
+      }
+      h1 {
+        margin-bottom: 8px;
+        font-size: 32px;
+      }
+      p {
+        color: #5f6368;
+        line-height: 1.5;
+      }
+      button {
+        margin-top: 12px;
+        border: 0;
+        border-radius: 8px;
+        padding: 10px 16px;
+        background: #202124;
+        color: white;
+        font-weight: 700;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>This website is blocked</h1>
+      <p>Distraction Blocker is on. Stay focused and return to your task.</p>
+      <button type="button" onclick="chrome.runtime.openOptionsPage ? chrome.runtime.openOptionsPage() : history.back()">Back</button>
+    </main>
+  </body>
+</html>
