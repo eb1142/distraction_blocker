@@ -12,3 +12,15 @@ document.querySelector("#back").addEventListener("click", () => {
     chrome.tabs.update({ url: "chrome://newtab" });
   }
 });
+
+// Show the user's uploaded image if there is one, otherwise the default.
+const cover = document.querySelector("#cover");
+chrome.storage.local.get("customImage").then(({ customImage }) => {
+  if (customImage) {
+    cover.alt = "Your chosen image";
+    cover.src = customImage;
+  } else {
+    cover.alt = "Snow leopard holding up its paw";
+    cover.src = "IMG_8114.png";
+  }
+});

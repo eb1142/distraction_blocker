@@ -5,6 +5,15 @@ const addForm = document.querySelector("#add-form");
 const domainInput = document.querySelector("#domain");
 const domainList = document.querySelector("#domain-list");
 const errorText = document.querySelector("#error");
+const imagePreview = document.querySelector("#image-preview");
+const imageInput = document.querySelector("#image-input");
+const imageReset = document.querySelector("#image-reset");
+const imageError = document.querySelector("#image-error");
+const DEFAULT_IMAGE = "IMG_8114.png";
+// Images up to this size are stored as they are (which keeps GIFs animated);
+// larger ones are scaled down so they fit comfortably in extension storage.
+const MAX_RAW_IMAGE_BYTES = 1.5 * 1024 * 1024;
+const MAX_IMAGE_DIMENSION = 1600;
 
 // Turns input like "https://www.youtube.com/shorts/" into "youtube.com/shorts".
 // Plain domains ("youtube.com") block the whole site; a path blocks only that
@@ -108,6 +117,67 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName === "local" && changes.blockedDomains) {
     renderDomains(changes.blockedDomains.newValue);
   }
+});
+
+function renderImage(customImage) {
+  imagePreview.src = customImage || DEFAULT_IMAGE;
+  imageReset.disabled = !customImage;
+}
+
+function readAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result);
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+async function shrinkImage(file) {
+  const bitmap = await createImageBitmap(file);
+  const scale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale);
+  canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+  // WebP keeps transparency and is much smaller than PNG.
+  return canvas.toDataURL("image/webp", 0.85);
+}
+
+imageInput.addEventListener("change", async () => {
+  const file = imageInput.files[0];
+  imageInput.value = "";
+  imageError.textContent = "";
+  if (!file) return;
+  if (!file.type.startsWith("image/")) {
+    imageError.textContent = "Choose an image file.";
+    return;
+  }
+
+  try {
+    const dataUrl = file.size <= MAX_RAW_IMAGE_BYTES
+      ? await readAsDataUrl(file)
+      : await shrinkImage(file);
+    await chrome.storage.local.set({ customImage: dataUrl });
+  } catch {
+    imageError.textContent = "That image could not be used. Try a different one.";
+  }
+});
+
+imageReset.addEventListener("click", async () => {
+  imageError.textContent = "";
+  await chrome.storage.local.remove("customImage");
+});
+
+chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === "local" && changes.customImage) {
+    renderImage(changes.customImage.newValue);
+  }
+});
+
+chrome.storage.local.get("customImage").then(({ customImage }) => {
+  renderImage(customImage);
 });
 
 load();

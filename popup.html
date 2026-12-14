@@ -28,6 +28,19 @@
 
       <p id="error" class="error" role="alert"></p>
       <ul id="domain-list"></ul>
+
+      <section class="image-section">
+        <h2>Blocked page image</h2>
+        <img id="image-preview" class="image-preview" alt="Image shown on the blocked page">
+        <div class="image-actions">
+          <label class="file-button">
+            Upload image
+            <input id="image-input" type="file" accept="image/*">
+          </label>
+          <button id="image-reset" type="button" class="secondary">Use default</button>
+        </div>
+        <p id="image-error" class="error" role="alert"></p>
+      </section>
     </main>
     <script src="popup.js"></script>
   </body>
