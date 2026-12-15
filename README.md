@@ -34,13 +34,13 @@ While the timer is running:
 
 ### Maths puzzles
 
-Turn on **Maths puzzles to turn off** and blocking can only be turned off by answering 10 maths questions. They appear one at a time, and each one has to be answered correctly before the next appears. **Cancel** starts again from question 1 with new questions.
+Turn on **Maths puzzles to turn off** and blocking can only be turned off by answering 10 maths questions. They appear one at a time, and each one has to be answered correctly before the next appears. As soon as you type the right answer, the next question appears without pressing Enter. **Cancel** starts again from question 1 with new questions.
 
-Each question has two numbers and a whole-number answer:
+Each question has two numbers, both 144 or under, and a whole-number answer:
 
-- **Addition and subtraction:** numbers from 10 to 999; subtraction answers are never negative.
+- **Addition and subtraction:** numbers up to 144; subtraction answers are never negative.
 - **Multiplication:** both numbers from 2 to 12.
-- **Division:** a number from 1440 to 9999 divided by a number from 2 to 12.
+- **Division:** a number up to 144 divided by a number from 2 to 12.
 
 While blocking is on, this setting can't be switched off and websites can't be removed, but new ones can still be added.
 

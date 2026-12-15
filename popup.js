@@ -83,19 +83,19 @@ function randomInt(min, max) {
   return min + Math.floor(Math.random() * (max - min + 1));
 }
 
-// One random two-operand question: addition, subtraction, multiplication
-// (both numbers 12 or under) or division (a whole-number answer, with the
-// number being divided at least 1440).
+// One random two-operand question with every number 144 or under:
+// addition, subtraction (never negative), multiplication (both numbers 12 or
+// under) or division (a whole-number answer).
 function makeQuestion() {
   switch (randomInt(0, 3)) {
     case 0: {
-      const a = randomInt(10, 999);
-      const b = randomInt(10, 999);
+      const a = randomInt(2, 144);
+      const b = randomInt(2, 144);
       return { text: `${a} + ${b}`, answer: a + b };
     }
     case 1: {
-      const a = randomInt(10, 999);
-      const b = randomInt(10, a);
+      const a = randomInt(2, 144);
+      const b = randomInt(1, a);
       return { text: `${a} − ${b}`, answer: a - b };
     }
     case 2: {
@@ -105,7 +105,7 @@ function makeQuestion() {
     }
     default: {
       const divisor = randomInt(2, 12);
-      const quotient = randomInt(Math.ceil(1440 / divisor), Math.floor(9999 / divisor));
+      const quotient = randomInt(2, Math.floor(144 / divisor));
       return { text: `${divisor * quotient} ÷ ${divisor}`, answer: quotient };
     }
   }
@@ -142,17 +142,19 @@ function closePuzzles() {
 
 puzzleCancel.addEventListener("click", closePuzzles);
 
-puzzleForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
+function isCorrectAnswer(value) {
+  return /^-?\d+$/.test(value) && Number(value) === currentPuzzle.answer;
+}
+
+// Moves on as soon as the right answer is typed, without pressing Enter.
+puzzleAnswer.addEventListener("input", () => {
   if (!currentPuzzle) return;
-  const value = puzzleAnswer.value.trim();
-  if (!/^-?\d+$/.test(value) || Number(value) !== currentPuzzle.answer) {
-    puzzleAnswer.classList.add("wrong");
-    puzzleError.textContent = value ? "Not quite. Try again." : "Enter an answer.";
-    puzzleAnswer.select();
-    return;
-  }
+  puzzleAnswer.classList.remove("wrong");
   puzzleError.textContent = "";
+  if (isCorrectAnswer(puzzleAnswer.value.trim())) puzzleSolved();
+});
+
+async function puzzleSolved() {
   solvedCount += 1;
   if (solvedCount < PUZZLE_COUNT) {
     showNextPuzzle();
@@ -162,6 +164,20 @@ puzzleForm.addEventListener("submit", async (event) => {
   if (isLocked()) return;
   // puzzleUnlockedAt tells the background worker the puzzles were solved.
   await chrome.storage.local.set({ enabled: false, puzzleUnlockedAt: Date.now() });
+}
+
+puzzleForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  if (!currentPuzzle) return;
+  const value = puzzleAnswer.value.trim();
+  if (!isCorrectAnswer(value)) {
+    puzzleAnswer.classList.add("wrong");
+    puzzleError.textContent = value ? "Not quite. Try again." : "Enter an answer.";
+    puzzleAnswer.select();
+    return;
+  }
+  puzzleError.textContent = "";
+  await puzzleSolved();
 });
 
 function formatRemaining(ms) {
