@@ -18,7 +18,9 @@ const DEFAULT_LOCK_MINUTES = 60;
 const puzzleEnabledInput = document.querySelector("#puzzle-enabled");
 const puzzlePanel = document.querySelector("#puzzle-panel");
 const puzzleForm = document.querySelector("#puzzle-form");
-const puzzleList = document.querySelector("#puzzle-list");
+const puzzleText = document.querySelector("#puzzle-text");
+const puzzleAnswer = document.querySelector("#puzzle-answer");
+const puzzleProgress = document.querySelector("#puzzle-progress");
 const puzzleError = document.querySelector("#puzzle-error");
 const puzzleCancel = document.querySelector("#puzzle-cancel");
 const settingsSection = document.querySelector("#settings");
@@ -109,31 +111,31 @@ function makeQuestion() {
   }
 }
 
-let puzzles = [];
+// Questions are shown one at a time; each must be answered correctly
+// before the next one appears.
+let currentPuzzle = null;
+let solvedCount = 0;
+
+function showNextPuzzle() {
+  currentPuzzle = makeQuestion();
+  puzzleProgress.textContent = `Question ${solvedCount + 1} of ${PUZZLE_COUNT}`;
+  puzzleText.textContent = `${currentPuzzle.text} =`;
+  puzzleAnswer.value = "";
+  puzzleAnswer.classList.remove("wrong");
+  puzzleAnswer.focus();
+}
 
 function openPuzzles() {
-  puzzles = Array.from({ length: PUZZLE_COUNT }, makeQuestion);
-  puzzleList.replaceChildren();
-  puzzles.forEach((puzzle, index) => {
-    const item = document.createElement("li");
-    const label = document.createElement("label");
-    const input = document.createElement("input");
-    input.type = "text";
-    input.inputMode = "numeric";
-    input.id = `puzzle-${index}`;
-    label.htmlFor = input.id;
-    label.textContent = `${puzzle.text} = `;
-    item.append(label, input);
-    puzzleList.append(item);
-  });
+  solvedCount = 0;
   puzzleError.textContent = "";
   puzzlePanel.hidden = false;
   settingsSection.hidden = true;
-  puzzleList.querySelector("input").focus();
+  showNextPuzzle();
 }
 
 function closePuzzles() {
-  puzzles = [];
+  currentPuzzle = null;
+  solvedCount = 0;
   puzzlePanel.hidden = true;
   settingsSection.hidden = false;
 }
@@ -142,17 +144,18 @@ puzzleCancel.addEventListener("click", closePuzzles);
 
 puzzleForm.addEventListener("submit", async (event) => {
   event.preventDefault();
-  const inputs = [...puzzleList.querySelectorAll("input")];
-  let wrong = 0;
-  inputs.forEach((input, index) => {
-    const value = input.value.trim();
-    const correct = /^-?\d+$/.test(value) && Number(value) === puzzles[index].answer;
-    input.classList.toggle("wrong", !correct);
-    if (!correct) wrong += 1;
-  });
-  if (wrong > 0) {
-    puzzleError.textContent = `${wrong} of ${PUZZLE_COUNT} ${wrong === 1 ? "is" : "are"} wrong or blank. Fix them to turn blocking off.`;
-    inputs.find((input) => input.classList.contains("wrong")).focus();
+  if (!currentPuzzle) return;
+  const value = puzzleAnswer.value.trim();
+  if (!/^-?\d+$/.test(value) || Number(value) !== currentPuzzle.answer) {
+    puzzleAnswer.classList.add("wrong");
+    puzzleError.textContent = value ? "Not quite. Try again." : "Enter an answer.";
+    puzzleAnswer.select();
+    return;
+  }
+  puzzleError.textContent = "";
+  solvedCount += 1;
+  if (solvedCount < PUZZLE_COUNT) {
+    showNextPuzzle();
     return;
   }
   closePuzzles();

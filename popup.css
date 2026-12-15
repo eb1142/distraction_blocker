@@ -262,20 +262,18 @@ h2 {
   border-radius: 8px;
 }
 
-.puzzle-list {
-  margin: 0 0 4px;
-  padding-left: 22px;
-}
-
-.puzzle-list li {
-  padding: 5px 0;
-  border-bottom: 0;
-  font-size: 14px;
+.puzzle-question {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.puzzle-list input {
-  width: 80px;
+.puzzle-question input {
+  width: 100px;
+  font-size: 18px;
   box-sizing: border-box;
   padding: 6px 8px;
   border: 1px solid color-mix(in srgb, CanvasText 25%, transparent);
@@ -284,7 +282,7 @@ h2 {
   color: CanvasText;
 }
 
-.puzzle-list input.wrong {
+.puzzle-question input.wrong {
   border-color: #d93025;
   outline: 1px solid #d93025;
 }

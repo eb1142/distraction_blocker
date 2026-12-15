@@ -19,12 +19,16 @@
       <p id="status" class="status"></p>
 
       <section id="puzzle-panel" class="puzzle-panel" hidden>
-        <h2>Solve all 10 to turn blocking off</h2>
+        <h2>Answer 10 questions to turn blocking off</h2>
+        <p id="puzzle-progress" class="hint"></p>
         <form id="puzzle-form" autocomplete="off">
-          <ol id="puzzle-list" class="puzzle-list"></ol>
+          <div class="puzzle-question">
+            <label id="puzzle-text" for="puzzle-answer"></label>
+            <input id="puzzle-answer" type="text" inputmode="numeric">
+          </div>
           <p id="puzzle-error" class="error" role="alert"></p>
           <div class="puzzle-actions">
-            <button type="submit">Check answers</button>
+            <button type="submit">Check</button>
             <button id="puzzle-cancel" type="button" class="secondary">Cancel</button>
           </div>
         </form>
