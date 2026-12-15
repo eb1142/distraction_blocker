@@ -254,3 +254,42 @@ h2 {
   opacity: 0.5;
   cursor: default;
 }
+
+.puzzle-panel {
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid #d93025;
+  border-radius: 8px;
+}
+
+.puzzle-list {
+  margin: 0 0 4px;
+  padding-left: 22px;
+}
+
+.puzzle-list li {
+  padding: 5px 0;
+  border-bottom: 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.puzzle-list input {
+  width: 80px;
+  box-sizing: border-box;
+  padding: 6px 8px;
+  border: 1px solid color-mix(in srgb, CanvasText 25%, transparent);
+  border-radius: 7px;
+  background: Canvas;
+  color: CanvasText;
+}
+
+.puzzle-list input.wrong {
+  border-color: #d93025;
+  outline: 1px solid #d93025;
+}
+
+.puzzle-actions {
+  display: flex;
+  gap: 8px;
+}

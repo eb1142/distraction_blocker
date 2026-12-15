@@ -18,6 +18,19 @@
 
       <p id="status" class="status"></p>
 
+      <section id="puzzle-panel" class="puzzle-panel" hidden>
+        <h2>Solve all 10 to turn blocking off</h2>
+        <form id="puzzle-form" autocomplete="off">
+          <ol id="puzzle-list" class="puzzle-list"></ol>
+          <p id="puzzle-error" class="error" role="alert"></p>
+          <div class="puzzle-actions">
+            <button type="submit">Check answers</button>
+            <button id="puzzle-cancel" type="button" class="secondary">Cancel</button>
+          </div>
+        </form>
+      </section>
+
+      <div id="settings">
       <section class="lock-section">
         <div class="lock-header">
           <h2>Minimum blocking time</h2>
@@ -35,6 +48,17 @@
         </div>
         <p id="lock-status" class="lock-status"></p>
         <p id="lock-error" class="error" role="alert"></p>
+      </section>
+
+      <section class="lock-section">
+        <div class="lock-header">
+          <h2>Maths puzzles to turn off</h2>
+          <label class="switch" aria-label="Require maths puzzles to turn blocking off">
+            <input id="puzzle-enabled" type="checkbox">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <p class="hint">Blocking can only be turned off by answering 10 maths questions, and websites can't be removed while it's on. With a minimum time set as well, the time has to run out first.</p>
       </section>
 
       <form id="add-form">
@@ -60,6 +84,7 @@
         </div>
         <p id="image-error" class="error" role="alert"></p>
       </section>
+      </div>
     </main>
     <script src="popup.js"></script>
   </body>

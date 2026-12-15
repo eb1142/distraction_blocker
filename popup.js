@@ -15,6 +15,14 @@ const lockMinutesInput = document.querySelector("#lock-minutes");
 const lockStatus = document.querySelector("#lock-status");
 const lockError = document.querySelector("#lock-error");
 const DEFAULT_LOCK_MINUTES = 60;
+const puzzleEnabledInput = document.querySelector("#puzzle-enabled");
+const puzzlePanel = document.querySelector("#puzzle-panel");
+const puzzleForm = document.querySelector("#puzzle-form");
+const puzzleList = document.querySelector("#puzzle-list");
+const puzzleError = document.querySelector("#puzzle-error");
+const puzzleCancel = document.querySelector("#puzzle-cancel");
+const settingsSection = document.querySelector("#settings");
+const PUZZLE_COUNT = 10;
 const DEFAULT_IMAGE = "IMG_8114.png";
 // Images up to this size are stored as they are (which keeps GIFs animated);
 // larger ones are scaled down so they fit comfortably in extension storage.
@@ -50,12 +58,108 @@ const state = {
   domains: DEFAULT_DOMAINS,
   lockEnabled: false,
   lockMinutes: DEFAULT_LOCK_MINUTES,
-  lockUntil: 0
+  lockUntil: 0,
+  puzzleEnabled: false
 };
 
+// The minimum blocking time is still running.
 function isLocked() {
   return state.enabled && Date.now() < state.lockUntil;
 }
+
+// Blocking is on and can only be turned off by solving the puzzles.
+function isPuzzleLocked() {
+  return state.enabled && state.puzzleEnabled;
+}
+
+// Either protection stops websites being removed.
+function isProtected() {
+  return isLocked() || isPuzzleLocked();
+}
+
+function randomInt(min, max) {
+  return min + Math.floor(Math.random() * (max - min + 1));
+}
+
+// One random two-operand question: addition, subtraction, multiplication
+// (both numbers 12 or under) or division (a whole-number answer, with the
+// number being divided at least 1440).
+function makeQuestion() {
+  switch (randomInt(0, 3)) {
+    case 0: {
+      const a = randomInt(10, 999);
+      const b = randomInt(10, 999);
+      return { text: `${a} + ${b}`, answer: a + b };
+    }
+    case 1: {
+      const a = randomInt(10, 999);
+      const b = randomInt(10, a);
+      return { text: `${a} − ${b}`, answer: a - b };
+    }
+    case 2: {
+      const a = randomInt(2, 12);
+      const b = randomInt(2, 12);
+      return { text: `${a} × ${b}`, answer: a * b };
+    }
+    default: {
+      const divisor = randomInt(2, 12);
+      const quotient = randomInt(Math.ceil(1440 / divisor), Math.floor(9999 / divisor));
+      return { text: `${divisor * quotient} ÷ ${divisor}`, answer: quotient };
+    }
+  }
+}
+
+let puzzles = [];
+
+function openPuzzles() {
+  puzzles = Array.from({ length: PUZZLE_COUNT }, makeQuestion);
+  puzzleList.replaceChildren();
+  puzzles.forEach((puzzle, index) => {
+    const item = document.createElement("li");
+    const label = document.createElement("label");
+    const input = document.createElement("input");
+    input.type = "text";
+    input.inputMode = "numeric";
+    input.id = `puzzle-${index}`;
+    label.htmlFor = input.id;
+    label.textContent = `${puzzle.text} = `;
+    item.append(label, input);
+    puzzleList.append(item);
+  });
+  puzzleError.textContent = "";
+  puzzlePanel.hidden = false;
+  settingsSection.hidden = true;
+  puzzleList.querySelector("input").focus();
+}
+
+function closePuzzles() {
+  puzzles = [];
+  puzzlePanel.hidden = true;
+  settingsSection.hidden = false;
+}
+
+puzzleCancel.addEventListener("click", closePuzzles);
+
+puzzleForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const inputs = [...puzzleList.querySelectorAll("input")];
+  let wrong = 0;
+  inputs.forEach((input, index) => {
+    const value = input.value.trim();
+    const correct = /^-?\d+$/.test(value) && Number(value) === puzzles[index].answer;
+    input.classList.toggle("wrong", !correct);
+    if (!correct) wrong += 1;
+  });
+  if (wrong > 0) {
+    puzzleError.textContent = `${wrong} of ${PUZZLE_COUNT} ${wrong === 1 ? "is" : "are"} wrong or blank. Fix them to turn blocking off.`;
+    inputs.find((input) => input.classList.contains("wrong")).focus();
+    return;
+  }
+  closePuzzles();
+  if (isLocked()) return;
+  // puzzleUnlockedAt tells the background worker the puzzles were solved.
+  await chrome.storage.local.set({ enabled: false, puzzleUnlockedAt: Date.now() });
+});
 
 function formatRemaining(ms) {
   const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
@@ -72,7 +176,8 @@ async function load() {
     "blockedDomains",
     "lockEnabled",
     "lockMinutes",
-    "lockUntil"
+    "lockUntil",
+    "puzzleEnabled"
   ]);
   state.enabled = settings.enabled !== false;
   state.domains = Array.isArray(settings.blockedDomains)
@@ -81,6 +186,7 @@ async function load() {
   state.lockEnabled = settings.lockEnabled === true;
   state.lockMinutes = settings.lockMinutes > 0 ? settings.lockMinutes : DEFAULT_LOCK_MINUTES;
   state.lockUntil = Number(settings.lockUntil) || 0;
+  state.puzzleEnabled = settings.puzzleEnabled === true;
   renderDurationInputs();
   render();
 }
@@ -101,11 +207,21 @@ function render() {
   lockEnabledInput.disabled = locked;
   lockHoursInput.disabled = locked;
   lockMinutesInput.disabled = locked;
-  lockStatus.textContent = locked
-    ? `Locked: blocking can be turned off in ${formatRemaining(state.lockUntil - Date.now())}`
-    : "";
+  lockStatus.textContent = locked ? lockStatusText() : "";
 
-  renderDomains(state.domains, locked);
+  // The puzzle option can't be switched off while it is guarding blocking.
+  puzzleEnabledInput.checked = state.puzzleEnabled;
+  puzzleEnabledInput.disabled = locked || isPuzzleLocked();
+
+  if (!state.enabled && !puzzlePanel.hidden) closePuzzles();
+  renderDomains(state.domains, isProtected());
+}
+
+function lockStatusText() {
+  const remaining = formatRemaining(state.lockUntil - Date.now());
+  return state.puzzleEnabled
+    ? `Locked for ${remaining}, then 10 maths questions are needed to turn blocking off`
+    : `Locked: blocking can be turned off in ${remaining}`;
 }
 
 function renderDomains(domains, locked) {
@@ -119,7 +235,7 @@ function renderDomains(domains, locked) {
     remove.className = "remove";
     remove.textContent = "Remove";
     remove.disabled = locked;
-    remove.title = locked ? "Websites can't be removed until the minimum blocking time is up" : "";
+    remove.title = locked ? "Websites can't be removed while blocking is locked" : "";
     remove.setAttribute("aria-label", `Remove ${domain}`);
     remove.addEventListener("click", () => removeDomain(domain));
     item.append(name, remove);
@@ -132,8 +248,7 @@ let wasLocked = false;
 setInterval(() => {
   const locked = isLocked();
   if (locked) {
-    lockStatus.textContent =
-      `Locked: blocking can be turned off in ${formatRemaining(state.lockUntil - Date.now())}`;
+    lockStatus.textContent = lockStatusText();
   } else if (wasLocked) {
     render();
   }
@@ -141,7 +256,7 @@ setInterval(() => {
 }, 1000);
 
 async function removeDomain(domain) {
-  if (isLocked()) return;
+  if (isProtected()) return;
   const settings = await chrome.storage.local.get("blockedDomains");
   const domains = Array.isArray(settings.blockedDomains)
     ? settings.blockedDomains
@@ -158,6 +273,12 @@ function newLockUntil() {
 enabledInput.addEventListener("change", async () => {
   if (isLocked()) {
     enabledInput.checked = true;
+    return;
+  }
+  // The timer has run out (or was never set); now the puzzles stand in the way.
+  if (!enabledInput.checked && isPuzzleLocked()) {
+    enabledInput.checked = true;
+    openPuzzles();
     return;
   }
   const updates = { enabled: enabledInput.checked };
@@ -197,6 +318,14 @@ async function saveDuration() {
   }
   await chrome.storage.local.set({ lockMinutes: total });
 }
+
+puzzleEnabledInput.addEventListener("change", async () => {
+  if (!puzzleEnabledInput.checked && (isLocked() || isPuzzleLocked())) {
+    puzzleEnabledInput.checked = true;
+    return;
+  }
+  await chrome.storage.local.set({ puzzleEnabled: puzzleEnabledInput.checked });
+});
 
 lockHoursInput.addEventListener("change", saveDuration);
 lockMinutesInput.addEventListener("change", saveDuration);
@@ -248,6 +377,10 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
   }
   if (changes.lockUntil) {
     state.lockUntil = Number(changes.lockUntil.newValue) || 0;
+    changed = true;
+  }
+  if (changes.puzzleEnabled) {
+    state.puzzleEnabled = changes.puzzleEnabled.newValue === true;
     changed = true;
   }
   if (changes.lockMinutes) {

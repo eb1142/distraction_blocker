@@ -91,29 +91,48 @@ chrome.runtime.onInstalled.addListener(async () => {
   await updateBlockingRules();
 });
 
-// While the minimum blocking time is running, blocking can't be turned off,
-// the lock can't be shortened or switched off, and sites can't be removed.
+// Two protections can guard blocking while it is on:
+// - the minimum blocking time: until it runs out, blocking can't be turned
+//   off and the timer can't be shortened or switched off;
+// - the maths puzzles: blocking can only be turned off along with a fresh
+//   puzzleUnlockedAt (written by the popup once all puzzles are solved), and
+//   the puzzle option can't be switched off.
+// Under either one, sites can't be removed (adding is fine).
 // The popup prevents all of this; this undoes any such change that still
 // gets through. Returns true when it reverted something.
 async function enforceLock(changes) {
-  const stored = await chrome.storage.local.get([ENABLED_STORAGE_KEY, "lockUntil"]);
+  const stored = await chrome.storage.local.get([
+    ENABLED_STORAGE_KEY,
+    "lockUntil",
+    "puzzleEnabled"
+  ]);
   const lockUntil = changes.lockUntil
     ? Math.max(Number(changes.lockUntil.oldValue) || 0, Number(changes.lockUntil.newValue) || 0)
     : Number(stored.lockUntil) || 0;
   const wasEnabled = changes[ENABLED_STORAGE_KEY]
     ? changes[ENABLED_STORAGE_KEY].oldValue !== false
     : stored[ENABLED_STORAGE_KEY] !== false;
-  if (!wasEnabled || Date.now() >= lockUntil) return false;
+  const puzzleWasEnabled = changes.puzzleEnabled
+    ? changes.puzzleEnabled.oldValue === true
+    : stored.puzzleEnabled === true;
+
+  const timerLocked = wasEnabled && Date.now() < lockUntil;
+  const puzzleLocked = wasEnabled && puzzleWasEnabled;
+  if (!timerLocked && !puzzleLocked) return false;
 
   const revert = {};
-  if (changes[ENABLED_STORAGE_KEY] && changes[ENABLED_STORAGE_KEY].newValue === false) {
+  if (changes[ENABLED_STORAGE_KEY] && changes[ENABLED_STORAGE_KEY].newValue === false &&
+      (timerLocked || (puzzleLocked && !changes.puzzleUnlockedAt))) {
     revert[ENABLED_STORAGE_KEY] = true;
   }
-  if (changes.lockEnabled && changes.lockEnabled.newValue !== true) {
+  if (timerLocked && changes.lockEnabled && changes.lockEnabled.newValue !== true) {
     revert.lockEnabled = true;
   }
-  if (changes.lockUntil && (Number(changes.lockUntil.newValue) || 0) < lockUntil) {
+  if (timerLocked && changes.lockUntil && (Number(changes.lockUntil.newValue) || 0) < lockUntil) {
     revert.lockUntil = lockUntil;
+  }
+  if (puzzleWasEnabled && changes.puzzleEnabled && changes.puzzleEnabled.newValue !== true) {
+    revert.puzzleEnabled = true;
   }
   if (changes[RULES_STORAGE_KEY]) {
     const oldDomains = Array.isArray(changes[RULES_STORAGE_KEY].oldValue)
