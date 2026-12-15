@@ -18,6 +18,25 @@
 
       <p id="status" class="status"></p>
 
+      <section class="lock-section">
+        <div class="lock-header">
+          <h2>Minimum blocking time</h2>
+          <label class="switch" aria-label="Enable minimum blocking time">
+            <input id="lock-enabled" type="checkbox">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <p class="hint">When blocking is turned on, it stays on for at least this long, and websites can't be removed until the time is up.</p>
+        <div class="lock-duration">
+          <input id="lock-hours" type="number" min="0" max="72" step="1" aria-label="Hours">
+          <span>h</span>
+          <input id="lock-minutes" type="number" min="0" max="59" step="1" aria-label="Minutes">
+          <span>m</span>
+        </div>
+        <p id="lock-status" class="lock-status"></p>
+        <p id="lock-error" class="error" role="alert"></p>
+      </section>
+
       <form id="add-form">
         <label for="domain">Website</label>
         <div class="add-row">

@@ -135,6 +135,76 @@ li {
   transform: translateX(20px);
 }
 
+.remove:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.switch input:disabled + .slider {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.lock-section {
+  margin-bottom: 16px;
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, CanvasText 15%, transparent);
+  border-radius: 8px;
+}
+
+.lock-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.lock-header h2 {
+  margin: 0;
+}
+
+.hint {
+  margin: 6px 0 10px;
+  color: GrayText;
+  font-size: 12px;
+}
+
+.lock-duration {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.lock-duration input {
+  width: 64px;
+  box-sizing: border-box;
+  padding: 7px 8px;
+  border: 1px solid color-mix(in srgb, CanvasText 25%, transparent);
+  border-radius: 7px;
+  background: Canvas;
+  color: CanvasText;
+}
+
+.lock-duration input:disabled {
+  opacity: 0.6;
+}
+
+.lock-status {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.lock-status:empty {
+  display: none;
+}
+
+.lock-section .error {
+  min-height: 0;
+  margin-bottom: 0;
+}
+
 .image-section {
   margin-top: 18px;
 }

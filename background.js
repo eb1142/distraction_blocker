@@ -43,7 +43,14 @@ async function getSettings() {
   };
 }
 
-async function updateBlockingRules() {
+// Runs rule updates one at a time so quick successive changes can't interleave.
+let rulesQueue = Promise.resolve();
+function updateBlockingRules() {
+  rulesQueue = rulesQueue.then(applyBlockingRules, applyBlockingRules);
+  return rulesQueue;
+}
+
+async function applyBlockingRules() {
   const { enabled, domains } = await getSettings();
   const existingRules = await chrome.declarativeNetRequest.getDynamicRules();
   const removeRuleIds = existingRules.map((rule) => rule.id);
@@ -84,9 +91,50 @@ chrome.runtime.onInstalled.addListener(async () => {
   await updateBlockingRules();
 });
 
-chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName === "local" &&
-      (changes[ENABLED_STORAGE_KEY] || changes[RULES_STORAGE_KEY])) {
+// While the minimum blocking time is running, blocking can't be turned off,
+// the lock can't be shortened or switched off, and sites can't be removed.
+// The popup prevents all of this; this undoes any such change that still
+// gets through. Returns true when it reverted something.
+async function enforceLock(changes) {
+  const stored = await chrome.storage.local.get([ENABLED_STORAGE_KEY, "lockUntil"]);
+  const lockUntil = changes.lockUntil
+    ? Math.max(Number(changes.lockUntil.oldValue) || 0, Number(changes.lockUntil.newValue) || 0)
+    : Number(stored.lockUntil) || 0;
+  const wasEnabled = changes[ENABLED_STORAGE_KEY]
+    ? changes[ENABLED_STORAGE_KEY].oldValue !== false
+    : stored[ENABLED_STORAGE_KEY] !== false;
+  if (!wasEnabled || Date.now() >= lockUntil) return false;
+
+  const revert = {};
+  if (changes[ENABLED_STORAGE_KEY] && changes[ENABLED_STORAGE_KEY].newValue === false) {
+    revert[ENABLED_STORAGE_KEY] = true;
+  }
+  if (changes.lockEnabled && changes.lockEnabled.newValue !== true) {
+    revert.lockEnabled = true;
+  }
+  if (changes.lockUntil && (Number(changes.lockUntil.newValue) || 0) < lockUntil) {
+    revert.lockUntil = lockUntil;
+  }
+  if (changes[RULES_STORAGE_KEY]) {
+    const oldDomains = Array.isArray(changes[RULES_STORAGE_KEY].oldValue)
+      ? changes[RULES_STORAGE_KEY].oldValue
+      : DEFAULT_DOMAINS;
+    const newDomains = Array.isArray(changes[RULES_STORAGE_KEY].newValue)
+      ? changes[RULES_STORAGE_KEY].newValue
+      : [];
+    const removed = oldDomains.filter((site) => !newDomains.includes(site));
+    if (removed.length) revert[RULES_STORAGE_KEY] = [...newDomains, ...removed];
+  }
+  if (Object.keys(revert).length === 0) return false;
+  await chrome.storage.local.set(revert);
+  return true;
+}
+
+chrome.storage.onChanged.addListener(async (changes, areaName) => {
+  if (areaName !== "local") return;
+  // A revert fires its own change event, which updates the rules.
+  if (await enforceLock(changes)) return;
+  if (changes[ENABLED_STORAGE_KEY] || changes[RULES_STORAGE_KEY]) {
     updateBlockingRules();
   }
 });
